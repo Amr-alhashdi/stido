@@ -108,6 +108,8 @@ document.addEventListener('DOMContentLoaded', () => {
             // Close all items
             faqItems.forEach(faq => {
                 faq.classList.remove('active');
+                const q = faq.querySelector('.faq-question');
+                if (q) q.setAttribute('aria-expanded', 'false');
                 const answer = faq.querySelector('.faq-answer');
                 if (answer) answer.style.maxHeight = null;
             });
@@ -115,37 +117,42 @@ document.addEventListener('DOMContentLoaded', () => {
             // If the clicked item wasn't active, open it
             if (!isActive) {
                 item.classList.add('active');
+                question.setAttribute('aria-expanded', 'true');
                 const answer = item.querySelector('.faq-answer');
-                if (answer) answer.style.maxHeight = answer.scrollHeight + "px";
+                if (answer) answer.style.maxHeight = answer.scrollHeight + 'px';
             }
         });
     });
 
-    // 7. Contact Form Submission (Mock)
-    const contactForm = document.querySelector('.contact-form');
+    // 7. Contact Form - Netlify Forms async submission
+    const contactForm = document.getElementById('contact-form');
     if (contactForm) {
-        contactForm.addEventListener('submit', (e) => {
+        contactForm.addEventListener('submit', async (e) => {
             e.preventDefault();
             const btn = contactForm.querySelector('button[type="submit"]');
+            const successMsg = document.getElementById('form-success');
             const originalText = btn.textContent;
-            
+
             btn.textContent = 'جاري الإرسال...';
             btn.disabled = true;
-            
-            setTimeout(() => {
-                btn.textContent = 'تم الإرسال بنجاح!';
-                btn.style.backgroundColor = '#d4a359';
-                btn.style.color = '#1c0e05';
-                
+
+            try {
+                const formData = new FormData(contactForm);
+                await fetch('/', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: new URLSearchParams(formData).toString()
+                });
                 contactForm.reset();
-                
+                btn.style.display = 'none';
+                if (successMsg) successMsg.style.display = 'block';
+            } catch (err) {
+                btn.textContent = 'حدث خطأ. حاول مرة أخرى';
+                btn.disabled = false;
                 setTimeout(() => {
                     btn.textContent = originalText;
-                    btn.disabled = false;
-                    btn.style.backgroundColor = '';
-                    btn.style.color = '';
                 }, 3000);
-            }, 1500);
+            }
         });
     }
 });
