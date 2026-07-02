@@ -155,4 +155,158 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
     }
+
+    // 8. Lightweight Scroll Animations (Intersection Observer)
+    const observerOptions = {
+        root: null,
+        rootMargin: '0px',
+        threshold: 0.15
+    };
+
+    const observer = new IntersectionObserver((entries, observer) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                entry.target.classList.add('in-view');
+                observer.unobserve(entry.target); // Animate only once
+            }
+        });
+    }, observerOptions);
+
+    document.querySelectorAll('.animate-on-scroll').forEach((el) => {
+        observer.observe(el);
+    });
+
+    // 9. Global Audio Player Logic
+    const audioPlayer = document.getElementById('global-audio-player');
+    const mainAudio = document.getElementById('main-audio');
+    const playPauseBtn = document.getElementById('play-pause-btn');
+    const trackNameLabel = document.getElementById('player-track-name');
+    const progressBar = document.getElementById('progress-bar');
+    const progressContainer = document.getElementById('progress-bar-container');
+    const closePlayerBtn = document.getElementById('close-player-btn');
+    const playTrackBtns = document.querySelectorAll('.btn-play-track');
+
+    let isPlaying = false;
+
+    if (audioPlayer && mainAudio) {
+        // Play track from buttons
+        playTrackBtns.forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.preventDefault();
+                const src = btn.getAttribute('data-src');
+                const title = btn.getAttribute('data-title');
+                
+                if (mainAudio.src !== src) {
+                    mainAudio.src = src;
+                    trackNameLabel.textContent = title;
+                }
+                
+                audioPlayer.classList.add('visible');
+                mainAudio.play();
+                isPlaying = true;
+                playPauseBtn.textContent = '⏸';
+            });
+        });
+
+        // Play/Pause button logic
+        playPauseBtn.addEventListener('click', () => {
+            if (isPlaying) {
+                mainAudio.pause();
+                playPauseBtn.textContent = '▶';
+            } else {
+                mainAudio.play();
+                playPauseBtn.textContent = '⏸';
+            }
+            isPlaying = !isPlaying;
+        });
+
+        // Close player
+        closePlayerBtn.addEventListener('click', () => {
+            mainAudio.pause();
+            isPlaying = false;
+            playPauseBtn.textContent = '▶';
+            audioPlayer.classList.remove('visible');
+        });
+
+        // Update progress bar
+        mainAudio.addEventListener('timeupdate', () => {
+            if (mainAudio.duration) {
+                const progressPercent = (mainAudio.currentTime / mainAudio.duration) * 100;
+                progressBar.style.width = `${progressPercent}%`;
+            }
+        });
+
+        // Seek audio
+        progressContainer.addEventListener('click', (e) => {
+            const width = progressContainer.clientWidth;
+            const clickX = e.offsetX;
+            const duration = mainAudio.duration;
+            mainAudio.currentTime = (clickX / width) * duration;
+        });
+
+        // Reset on end
+        mainAudio.addEventListener('ended', () => {
+            isPlaying = false;
+            playPauseBtn.textContent = '▶';
+            progressBar.style.width = '0%';
+        });
+    }
+
+    // 10. Mobile Auto-Scroll Slider for Services
+    const portfolioGrid = document.getElementById('portfolio-grid');
+    if (portfolioGrid) {
+        let scrollInterval;
+        let isUserScrolling = false;
+        
+        const startAutoScroll = () => {
+            // Only on mobile
+            if (window.innerWidth <= 768) {
+                scrollInterval = setInterval(() => {
+                    if (isUserScrolling) return; // Don't interrupt user
+                    
+                    const firstItem = portfolioGrid.querySelector('.portfolio-item');
+                    if (!firstItem) return;
+                    
+                    const itemWidth = firstItem.offsetWidth + 12; // width + gap
+                    const maxScroll = portfolioGrid.scrollWidth - portfolioGrid.clientWidth;
+                    
+                    // In RTL, scrollLeft is usually negative or 0 depending on browser. 
+                    // Most modern browsers use negative values for RTL scrolling to the left.
+                    const currentScroll = Math.abs(portfolioGrid.scrollLeft);
+                    
+                    if (currentScroll >= maxScroll - 10) {
+                        // Reset to beginning (0)
+                        portfolioGrid.scrollTo({ left: 0, behavior: 'smooth' });
+                    } else {
+                        // Scroll to the left (negative direction in RTL)
+                        const direction = document.documentElement.dir === 'rtl' ? -1 : 1;
+                        portfolioGrid.scrollBy({ left: direction * itemWidth, behavior: 'smooth' });
+                    }
+                }, 3000); // 3 seconds
+            }
+        };
+
+        const stopAutoScroll = () => clearInterval(scrollInterval);
+
+        // Pause auto-scroll on interaction
+        portfolioGrid.addEventListener('touchstart', () => {
+            isUserScrolling = true;
+            stopAutoScroll();
+        }, { passive: true });
+        
+        portfolioGrid.addEventListener('touchend', () => {
+            isUserScrolling = false;
+            startAutoScroll();
+        }, { passive: true });
+
+        // Handle resize
+        window.addEventListener('resize', () => {
+            stopAutoScroll();
+            startAutoScroll();
+        });
+
+        // Initialize
+        startAutoScroll();
+    }
+
 });
